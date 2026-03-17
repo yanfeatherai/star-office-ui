@@ -1,0 +1,18 @@
+{
+  "rewrites": [
+    { "source": "/status", "destination": "/api/status" },
+    { "source": "/agents", "destination": "/api/agents" },
+    { "source": "/yesterday-memo", "destination": "/api/yesterday-memo" },
+    { "source": "/set_state", "destination": "/api/status" },
+    { "source": "/health", "destination": "/api/status" }
+  ],
+  "headers": [
+    {
+      "source": "/static/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ],
+  "cleanUrls": true
+}

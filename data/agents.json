@@ -1,0 +1,12 @@
+[
+  {
+    "agentId": "yan",
+    "name": "晏",
+    "isMain": true,
+    "state": "idle",
+    "detail": "待命中",
+    "area": "breakroom",
+    "source": "local",
+    "authStatus": "approved"
+  }
+]

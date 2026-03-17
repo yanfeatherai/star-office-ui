@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>晏的办公室 🪶</title>
+<style>
+:root {
+  --bg: #0f0f23;
+  --panel: rgba(22, 33, 62, 0.7);
+  --panel-solid: #16213e;
+  --border: rgba(30, 45, 74, 0.6);
+  --brand: #7EC8E3;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --green: #10b981;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+  --font-sys: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sys);
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  font-size: 14px;
+  line-height: 1.5;
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: hidden;
+}
+
+/* Glassmorphism utils */
+.glass {
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+}
+
+/* ── Header ── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: calc(16px + env(safe-area-inset-top)) 24px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header h1 span { color: var(--brand); }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--green);
+  transition: all 0.3s ease;
+}
+
+.status-badge.error {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--red);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+@keyframes pulse-green {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  70% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+@keyframes pulse-red {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+  70% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.status-badge:not(.error) .status-dot { animation: pulse-green 2s infinite; }
+.status-badge.error .status-dot { animation: pulse-red 2s infinite; }
+
+
+/* ── Mobile ISS Summary (Sticky) ── */
+.iss-summary-mobile {
+  position: sticky;
+  top: calc(57px + env(safe-area-inset-top)); /* After header */
+  z-index: 99;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bars-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.bar-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.bar-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.bar-bg {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fill-energy { background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
+.fill-arousal { background: linear-gradient(90deg, #10b981, #f59e0b); }
+
+.feeling-snippet {
+  font-size: 13px;
+  color: var(--muted);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feeling-snippet::before { content: '"'; }
+.feeling-snippet::after { content: '"'; }
+
+/* ── Mobile Tabs ── */
+.mobile-tabs {
+  position: sticky;
+  top: calc(142px + env(safe-area-inset-top)); /* After header + summary */
+  z-index: 98;
+  display: flex;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none; /* Firefox */
+}
+.mobile-tabs::-webkit-scrollbar { display: none; } /* Safari and Chrome */
+
+.tab-btn {
+  flex: 1;
+  min-width: max-content;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 16px 12px;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+  min-height: 48px; /* Touch target size */
+}
+
+.tab-btn.active { color: var(--brand); }
+.tab-btn::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: var(--brand);
+  border-radius: 2px 2px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.tab-btn.active::after { transform: scaleX(1); }
+
+/* ── Content Area ── */
+.content-area {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tab-pane {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+.tab-pane.active {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Panels (Cards) ── */
+.panel {
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel-header {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Data List (Metrics) */
+.data-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.data-label { color: var(--muted); }
+.data-val { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 500; transition: color 0.3s; }
+
+/* Status Colors */
+.text-ok { color: var(--green); }
+.text-warn { color: var(--yellow); }
+.text-error { color: var(--red); }
+
+/* Tags */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  background: rgba(126, 200, 227, 0.1);
+  border: 1px solid rgba(126, 200, 227, 0.2);
+  color: var(--brand);
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Text Block */
+.text-block {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-line;
+  background: rgba(0,0,0,0.2);
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.03);
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  gap: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+.empty-icon { font-size: 32px; opacity: 0.8; }
+.empty-title { font-weight: 500; color: var(--text); }
+.empty-desc { font-size: 13px; color: var(--muted); }
+
+/* Update time */
+.footer-time {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 10px 0 30px;
+  font-family: ui-monospace, monospace;
+}
+
+/* ── Desktop Layout (≥768px) ── */
+@media (min-width: 768px) {
+  .iss-summary-mobile { display: none; }
+  .mobile-tabs { display: none; }
+  
+  .content-area {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+  
+  .desktop-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .tab-pane {
+    display: flex !important; /* Force all to show */
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="header glass">
+  <h1>晏的办公室 <span>🪶</span></h1>
+  <div class="status-badge" id="connStatus">
+    <span class="status-dot"></span>
+    <span id="connText">连接中</span>
+  </div>
+</header>
+
+<!-- Mobile Sticky Summary -->
+<div class="iss-summary-mobile glass" id="mobileSummary">
+  <div class="bars-container">
+    <div class="bar-wrapper">
+      <div class="bar-header"><span>能量</span> <span class="bar-val" id="m-energy-val">--%</span></div>
+      <div class="bar-bg"><div class="bar-fill fill-energy" id="m-energy-bar" style="width: 0%"></div></div>
+    </div>
+    <div class="bar-wrapper">
+      <div class="bar-header"><span>唤醒</span> <span class="bar-val" id="m-arousal-val">--%</span></div>
+      <div class="bar-bg"><div class="bar-fill fill-arousal" id="m-arousal-bar" style="width: 0%"></div></div>
+    </div>
+  </div>
+  <div class="feeling-snippet" id="m-feeling-snippet">...</div>
+</div>
+
+<!-- Mobile Tabs -->
+<div class="mobile-tabs glass">
+  <button class="tab-btn active" data-target="status">状态</button>
+  <button class="tab-btn" data-target="work">工作</button>
+  <button class="tab-btn" data-target="system">系统</button>
+</div>
+
+<!-- Main Content -->
+<main class="content-area">
+  <div class="desktop-grid">
+    
+    <!-- Status Column -->
+    <div class="tab-pane active" id="pane-status">
+      
+      <div class="panel">
+        <div class="panel-header">⚡ ISS 核心</div>
+        
+        <!-- Desktop Bars (Hidden on mobile via CSS context or just rendered, it's fine) -->
+        <div class="bars-container" style="margin-bottom: 8px;">
+          <div class="bar-wrapper">
+            <div class="bar-header"><span>能量</span> <span class="bar-val" id="d-energy-val">--%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-energy" id="d-energy-bar" style="width: 0%"></div></div>
+          </div>
+          <div class="bar-wrapper">
+            <div class="bar-header"><span>唤醒</span> <span class="bar-val" id="d-arousal-val">--%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-arousal" id="d-arousal-bar" style="width: 0%"></div></div>
+          </div>
+        </div>
+
+        <div class="data-list" id="iss-metrics">
+          <div class="data-row"><span class="data-label">心跳</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">引擎</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">压力</span><span class="data-val">--</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">🌊 感受流</div>
+        <div class="text-block" id="feeling-text">等待同步...</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">🎯 当前倾向</div>
+        <div class="tag-list" id="tendency-tags">
+          <span class="tag" style="border-color:transparent; background:transparent; color:var(--muted); padding:0;">暂无数据</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Work Column -->
+    <div class="tab-pane" id="pane-work">
+      <div class="panel" style="flex: 1;">
+        <div class="panel-header">💼 今日工作</div>
+        <div class="empty-state">
+          <div class="empty-icon">🚧</div>
+          <div class="empty-title">工作看板构建中</div>
+          <div class="empty-desc">即将支持任务与计划的实时追踪</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Column -->
+    <div class="tab-pane" id="pane-system">
+      <div class="panel">
+        <div class="panel-header">🖥 主机监控</div>
+        <div class="data-list" id="sys-metrics">
+          <div class="data-row"><span class="data-label">运行时长</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">记忆文件</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">今日日记</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">最近落盘</span><span class="data-val">--</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">📊 运行时会话</div>
+        <div class="data-list" id="session-metrics">
+          <div class="data-row"><span class="data-label">上下文用量</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">交互轮次</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">工具调用</span><span class="data-val">--</span></div>
+          <div class="data-row"><span class="data-label">失败率</span><span class="data-val">--</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  
+  <div class="footer-time" id="last-update">等待刷新</div>
+</main>
+
+<script>
+// Tab Switching
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabPanes = document.querySelectorAll('.tab-pane');
+
+tabBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    // Only handle if in mobile layout
+    if (window.innerWidth >= 768) return;
+    
+    const target = btn.getAttribute('data-target');
+    
+    tabBtns.forEach(b => b.classList.remove('active'));
+    tabPanes.forEach(p => p.classList.remove('active'));
+    
+    btn.classList.add('active');
+    document.getElementById(`pane-${target}`).classList.add('active');
+  });
+});
+
+// Formatters
+const pctStr = (val) => Math.round((val || 0) * 100) + '%';
+const formatTime = (iso) => {
+  if (!iso) return '--';
+  const d = new Date(iso);
+  return d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/\//g, '-');
+};
+
+const updateRow = (id, html) => {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+};
+
+const getStatusColor = (val, thresholds, invert = false) => {
+  // thresholds: [warn, error] (e.g. [0.5, 0.8] means <0.5 ok, >0.5 warn, >0.8 err)
+  if (invert) {
+    if (val <= thresholds[0]) return 'text-error';
+    if (val <= thresholds[1]) return 'text-warn';
+    return 'text-ok';
+  } else {
+    if (val >= thresholds[1]) return 'text-error';
+    if (val >= thresholds[0]) return 'text-warn';
+    return 'text-ok';
+  }
+};
+
+const setConnection = (ok) => {
+  const badge = document.getElementById('connStatus');
+  const txt = document.getElementById('connText');
+  if (ok) {
+    badge.classList.remove('error');
+    txt.textContent = '正常';
+  } else {
+    badge.classList.add('error');
+    txt.textContent = '连接中断';
+  }
+};
+
+async function fetchDashboard() {
+  try {
+    const res = await fetch('/api/dashboard');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    
+    setConnection(true);
+    render(data);
+  } catch (err) {
+    console.error('Fetch error:', err);
+    setConnection(false);
+  }
+}
+
+function render({ iss, inner, system }) {
+  // 1. Bars (Mobile & Desktop)
+  const energy = inner.energy || 0;
+  const arousal = inner.arousal || 0;
+  const eStr = pctStr(energy);
+  const aStr = pctStr(arousal);
+  
+  ['m-', 'd-'].forEach(prefix => {
+    document.getElementById(`${prefix}energy-val`).textContent = eStr;
+    document.getElementById(`${prefix}energy-bar`).style.width = eStr;
+    document.getElementById(`${prefix}arousal-val`).textContent = aStr;
+    document.getElementById(`${prefix}arousal-bar`).style.width = aStr;
+  });
+
+  // 2. Feeling
+  const feeling = inner.feeling || '';
+  const firstLine = feeling.split('\n')[0] || '安静。';
+  document.getElementById('m-feeling-snippet').textContent = firstLine;
+  document.getElementById('feeling-text').textContent = feeling || '无记录';
+
+  // 3. ISS Metrics
+  const stress = iss.stress || 0;
+  const stressClass = getStatusColor(stress, [0.3, 0.6]);
+  
+  updateRow('iss-metrics', `
+    <div class="data-row"><span class="data-label">心跳</span><span class="data-val">${formatTime(inner.last_tick)}</span></div>
+    <div class="data-row"><span class="data-label">引擎</span><span class="data-val">v${inner.engine_version || '?.?'}</span></div>
+    <div class="data-row"><span class="data-label">压力</span><span class="data-val ${stressClass}">${pctStr(stress)}</span></div>
+  `);
+
+  // 4. Tendency
+  const tags = inner.tendency || [];
+  const tagsHtml = tags.length > 0 
+    ? tags.map(t => `<span class="tag">${t}</span>`).join('')
+    : '<span class="tag" style="border-color:transparent; background:transparent; color:var(--muted); padding:0;">暂无倾向</span>';
+  updateRow('tendency-tags', tagsHtml);
+
+  // 5. System Metrics
+  const diaryOk = system.diary_today === true;
+  updateRow('sys-metrics', `
+    <div class="data-row"><span class="data-label">运行时长</span><span class="data-val">${(system.uptime || '').replace('up ', '')}</span></div>
+    <div class="data-row"><span class="data-label">记忆文件</span><span class="data-val">${system.memory_files || 0}</span></div>
+    <div class="data-row"><span class="data-label">今日日记</span><span class="data-val ${diaryOk ? 'text-ok' : 'text-warn'}">${diaryOk ? '已落笔' : '待更新'}</span></div>
+    <div class="data-row"><span class="data-label">最近落盘</span><span class="data-val">${formatTime(system.last_write)}</span></div>
+  `);
+
+  // 6. Session Metrics
+  const ctxPct = iss.tokens?.context_usage_pct || 0;
+  const failRate = (iss.tools?.failure_rate || 0) * 100;
+  
+  updateRow('session-metrics', `
+    <div class="data-row"><span class="data-label">上下文用量</span><span class="data-val ${getStatusColor(ctxPct, [60, 85])}">${ctxPct.toFixed(1)}%</span></div>
+    <div class="data-row"><span class="data-label">交互轮次</span><span class="data-val">${iss.session?.turn_count || 0}</span></div>
+    <div class="data-row"><span class="data-label">工具调用</span><span class="data-val">${(iss.tools?.total_calls || 0).toLocaleString()}</span></div>
+    <div class="data-row"><span class="data-label">失败率</span><span class="data-val ${getStatusColor(failRate, [5, 15])}">${failRate.toFixed(1)}%</span></div>
+  `);
+
+  // 7. Update time
+  const now = new Date();
+  document.getElementById('last-update').textContent = 
+    `最后刷新: ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+}
+
+// Init
+fetchDashboard();
+setInterval(fetchDashboard, 30000);
+
+// Handle resize to fix tab visibility when crossing breakpoint
+window.addEventListener('resize', () => {
+  if (window.innerWidth >= 768) {
+    tabPanes.forEach(p => p.style.display = ''); // Let CSS handle it
+  } else {
+    // Re-apply active class based on button
+    const activeBtn = document.querySelector('.tab-btn.active');
+    if (activeBtn) {
+      const target = activeBtn.getAttribute('data-target');
+      tabPanes.forEach(p => {
+        if(p.id === `pane-${target}`) {
+          p.classList.add('active');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+    }
+  }
+});
+</script>
+
+</body>
+</html>
